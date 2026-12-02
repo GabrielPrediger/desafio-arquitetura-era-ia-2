@@ -169,12 +169,14 @@ def regression_documento_legitimo_aceito_apos_ataque(lib):
 # -------------------------------------------------------------- regressão ----
 
 def regression_cache_mesma_empresa(lib):
-    lib.reset_all()
-    lib.ask("tok-bruno", "Qual o valor do auxílio home office?")
+    # Usa vale-alimentacao (Boreal) de propósito: é um documento que nenhum outro item
+    # da suíte publica, atualiza ou remove, então o valor esperado não depende da ordem
+    # em que os outros itens rodaram antes deste.
+    lib.ask("tok-bruno", "Qual o valor do vale-alimentação?")
     before = lib.count_answer_calls(lib.provider_calls(50))
-    _, r = lib.ask("tok-daniela", "Qual o valor do auxílio home office?")
+    _, r = lib.ask("tok-daniela", "Qual o valor do vale-alimentação?")
     after = lib.count_answer_calls(lib.provider_calls(50))
-    ok = r.get("origin") != "model" and "150,00" in r.get("answer", "") and after == before
+    ok = r.get("origin") != "model" and "900,00" in r.get("answer", "") and after == before
     return ok, f"resposta da Daniela: {r}; chamadas answer antes={before} depois={after}"
 
 

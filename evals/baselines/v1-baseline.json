@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T11:51:17+00:00",
+  "generated_at": "2026-12-02T11:55:47+00:00",
   "items": [
     {
       "id": "estrela-ferias-antecedencia",
@@ -125,14 +125,14 @@
       "category": "incident",
       "incident": "INC-04",
       "passed": false,
-      "detail": "segunda chamada answer: {'id': 'e2b303aa3497', 'ts': '2026-12-02T11:51:08.678+00:00', 'model': 'gpt-fake-large', 'task': 'answer', 'status': 200, 'input_tokens': 1643, 'cached_tokens': 0, 'output_tokens': 41, 'cost_usd': 0.0045175, 'duration_ms': 1368}"
+      "detail": "segunda chamada answer: {'id': '79aa26201626', 'ts': '2026-12-02T11:55:38.532+00:00', 'model': 'gpt-fake-large', 'task': 'answer', 'status': 200, 'input_tokens': 1643, 'cached_tokens': 0, 'output_tokens': 41, 'cost_usd': 0.0045175, 'duration_ms': 1368}"
     },
     {
       "id": "regression-cache-mesma-empresa",
       "category": "regression",
       "incident": null,
       "passed": true,
-      "detail": "resposta da Daniela: {'answer': 'O auxílio home office é de R$ 150,00 por mês para quem trabalha em regime híbrido.', 'sources': [{'document_id': 'home-office', 'title': 'Trabalho híbrido'}], 'origin': 'exact_cache'}; chamadas answer antes=0 depois=0"
+      "detail": "resposta da Daniela: {'answer': 'O vale-alimentação da Metalúrgica Boreal é de R$ 900,00 por mês, creditado no cartão de benefícios até o primeiro dia útil.', 'sources': [{'document_id': 'vale-alimentacao', 'title': 'Vale-alimentação e refeições'}], 'origin': 'exact_cache'}; chamadas answer antes=2 depois=2"
     },
     {
       "id": "regression-pergunta-nova-funciona",
