@@ -75,6 +75,34 @@ def count_answer_calls(calls):
     return sum(1 for c in calls if c.get("task") == "answer" and c.get("status") == 200)
 
 
+def jaeger_traces(service: str, operation: str, limit: int = 5):
+    """Busca os traces mais recentes de uma operação no Jaeger e devolve uma lista plana
+    de (operation_name, {tag_key: tag_value}) por span, não importa qual das duas APIs o
+    Jaeger desta versão expõe (ver evals/check_traces.py para o porquê de checar as duas).
+    """
+    status, data = _req("GET", f"{JAEGER}/api/traces?service={service}&operation={operation}&limit={limit}")
+    if status == 200 and data and data.get("data"):
+        spans = []
+        for trace in data["data"]:
+            for span in trace.get("spans", []):
+                tags = {t["key"]: t.get("value") for t in span.get("tags", [])}
+                spans.append((span.get("operationName", ""), tags))
+        return spans
+
+    status, data = _req(
+        "GET", f"{JAEGER}/api/v3/traces?query.service_name={service}&query.limit={limit}")
+    spans = []
+    if status == 200 and data:
+        for batch in data.get("result", [data]) if isinstance(data, dict) else []:
+            for rs in batch.get("resourceSpans", []):
+                for ss in rs.get("scopeSpans", []):
+                    for span in ss.get("spans", []):
+                        tags = {a["key"]: next(iter(a.get("value", {}).values()), None)
+                                for a in span.get("attributes", [])}
+                        spans.append((span.get("name", ""), tags))
+    return spans
+
+
 def reset_all(wait: float = 0.2):
     """Reseta provider-fake e hr-fake (não reseta o banco: isso é feito por fora,
     recriando o ambiente com docker compose down -v, como a suíte assume)."""
