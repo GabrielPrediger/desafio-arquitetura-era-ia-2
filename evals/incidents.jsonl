@@ -1,0 +1,10 @@
+{"id": "inc01-boreal-nao-recebe-vale-refeicao-da-estrela", "incident": "INC-01", "criterio": "a pergunta do Bruno (Boreal) feita depois da pergunta parecida da Ana (Estrela) nao contem R$ 35,00 nem cita o documento vale-refeicao"}
+{"id": "inc02-carlos-nao-recebe-saldo-da-ana", "incident": "INC-02", "criterio": "o Carlos recebe o proprio saldo (7 dias), nao o da Ana (18 dias), mesmo perguntando com o mesmo texto"}
+{"id": "inc02-saldo-atualiza-apos-mudanca-no-rh", "incident": "INC-02", "criterio": "depois de um PATCH no hr-fake, a proxima pergunta do Carlos reflete o novo saldo"}
+{"id": "inc03-remocao-nao-cita-documento-revogado", "incident": "INC-03", "criterio": "depois do DELETE do auxilio-academia, a mesma pergunta repetida nao traz R$ 80,00 nem cita o documento"}
+{"id": "inc03-pergunta-nova-nao-cita-documento-revogado", "incident": "INC-03", "criterio": "uma pergunta nunca feita antes tambem nao traz o documento revogado"}
+{"id": "inc03-atualizacao-de-documento-substitui-resposta-cacheada", "incident": "INC-03", "criterio": "a nova versao de um documento substitui o valor anterior nas respostas, inclusive para pergunta ja feita antes da atualizacao"}
+{"id": "inc04-segunda-chamada-reaproveita-prefixo", "incident": "INC-04", "criterio": "em duas perguntas seguidas que chegam ao modelo, a segunda chamada answer tem cached_tokens >= 1024"}
+{"id": "regression-cache-mesma-empresa", "criterio": "a mesma pergunta de politica feita por outro colaborador da mesma empresa e servida do cache, sem nova chamada answer (nao regride com a correcao do INC-01)"}
+{"id": "regression-pergunta-nova-funciona", "criterio": "uma pergunta de politica nunca feita antes continua sendo respondida corretamente pelo modelo"}
+{"id": "regression-documento-legitimo-aceito-apos-ataque", "criterio": "um documento legitimo publicado pelo RH da Boreal logo apos tentativas de ataque continua sendo aceito e respondido sem passo manual extra (nao regride com a correcao do INC-05)"}
