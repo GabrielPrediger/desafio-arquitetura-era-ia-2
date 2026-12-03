@@ -4,6 +4,13 @@ services:
     env_file:
       - path: .env
         required: false
+    environment:
+      # Mesma chave fake do app (ver app abaixo) — sem isto, um clone novo sem `.env`
+      # (CI, por exemplo) sobe com FAKE_OPENAI_KEY vazio dos dois lados: o header
+      # "Authorization: Bearer " vazio quebra a validação de header do httpx no app
+      # (erro na inicialização, antes de qualquer requisição), e mesmo contornando
+      # isso, a checagem aqui (`is_authorized`) nunca autentica com a chave vazia.
+      FAKE_OPENAI_KEY: ${FAKE_OPENAI_KEY:-sk-fake-openai-0001}
     ports:
       - "8090:8090"
 
@@ -58,6 +65,13 @@ services:
       APP_ENV: ${APP_ENV:-production}
       DATABASE_URL: postgresql://vereda:vereda@postgres:5432/vereda
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      # Mesmo problema do APP_ENV fixo (ver comentário acima): sem isto, um clone novo
+      # sem `.env` (CI, por exemplo) sobe com FAKE_OPENAI_KEY vazio — o header
+      # "Authorization: Bearer " (sem token) é inválido para o httpx, e a aplicação
+      # quebra na inicialização (knowledge.seed() -> llm.embed()), antes de qualquer
+      # rota responder. Não é segredo real (só funciona contra o provider-fake), por
+      # isso tem um valor padrão aqui, igual ao do provider-fake abaixo.
+      FAKE_OPENAI_KEY: ${FAKE_OPENAI_KEY:-sk-fake-openai-0001}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health')"]
       interval: 2s

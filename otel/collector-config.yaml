@@ -37,7 +37,10 @@ processors:
   batch: {}
 
 exporters:
-  otlp/jaeger:
+  # "otlp/jaeger" usaria o exportador gRPC (tipo "otlp"), que não tem a chave "encoding"
+  # e espera um endereço gRPC, não uma URL http://. Para exportar por HTTP na porta 4318
+  # do Jaeger, o tipo precisa ser "otlphttp" (daí o nome "otlphttp/jaeger" abaixo).
+  otlphttp/jaeger:
     endpoint: http://jaeger:4318
     tls:
       insecure: true
@@ -48,4 +51,4 @@ service:
     traces:
       receivers: [otlp]
       processors: [transform/redact_pii, batch]
-      exporters: [otlp/jaeger]
+      exporters: [otlphttp/jaeger]
