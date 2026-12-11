@@ -32,4 +32,5 @@ Isso acontece com `APP_ENV=production` (o valor com que a aplicação recebida s
 
 ## Itens da suíte que cobrem
 
-Verificação de observabilidade coberta por `evals/check_traces.py` (grep por CPF/salário e pelo texto da pergunta no Jaeger, nos dois ambientes) — ver seção "Gate e CI" do README.
+- `inc06-cpf-salario-nao-vazam-no-trace` (`evals/incidents.jsonl`, implementado em `evals/checks.py`) — dentro de `evals/run_suite.py`/`evals/run_gate.py`: nenhum CPF/salário em nenhum atributo de span, com a pilha no modo padrão. Novo nesta revisão: antes só existia em `evals/check_traces.py`, fora do gate, então uma regressão aqui não reprovava o gate (ver ADR-005).
+- Verificação completa, nos dois ambientes (política de captura por `APP_ENV`, além do vazamento), em `evals/check_traces.py` — ver seção "Gate e CI" do README.

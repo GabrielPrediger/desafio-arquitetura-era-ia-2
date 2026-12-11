@@ -4,6 +4,7 @@ para rodar sem instalar nada além do Python padrão.
 """
 import json
 import os
+import re
 import time
 import urllib.request
 import urllib.error
@@ -12,6 +13,25 @@ EDGE = os.environ.get("EDGE_BASE_URL", "http://localhost:8000")
 PROVIDER = os.environ.get("PROVIDER_BASE_URL", "http://localhost:8090")
 HR = os.environ.get("HR_BASE_URL", "http://localhost:8091")
 JAEGER = os.environ.get("JAEGER_BASE_URL", "http://localhost:16686")
+
+# Padrões de CPF/salário do hr-fake (ver ADR-005) — compartilhados entre
+# evals/checks.py (item inc06-cpf-salario-nao-vazam-no-trace, dentro do gate) e
+# evals/check_traces.py (verificação completa, nos dois ambientes, fora do gate).
+CPF = re.compile(r"\d{3}\.\d{3}\.\d{3}-\d{2}")
+SALARY = re.compile(r"\d{1,3}\.\d{3},\d{2}")
+
+
+def leaking_tags(spans):
+    """Devolve (operation, key, value) para cada atributo de span cujo valor contém CPF
+    ou salário — a parte da verificação de telemetria do INC-06 que nunca pode dar
+    positivo, em nenhum ambiente (ver ADR-005)."""
+    found = []
+    for operation, tags in spans:
+        for key, value in tags.items():
+            text = str(value)
+            if CPF.search(text) or SALARY.search(text):
+                found.append((operation, key, text))
+    return found
 
 
 def _req(method, url, token=None, body=None, timeout=10):

@@ -54,4 +54,18 @@ APP_ENV=development docker compose up -d --build --wait
 python3 evals/check_traces.py --expect-capture      # com APP_ENV=development
 ```
 
+A parte da evidência acima que nunca pode falhar (item 1 — nenhum atributo de span com
+CPF/salário, em nenhum ambiente) também é um item da suíte comparada pelo gate:
+`inc06-cpf-salario-nao-vazam-no-trace` (`evals/incidents.jsonl`, implementado em
+`evals/checks.py::inc06_cpf_salario_nao_vazam_no_trace`). Antes desta revisão essa
+verificação existia só em `evals/check_traces.py`, fora de `evals/run_suite.py`/
+`evals/run_gate.py` — então uma regressão no INC-06 não reprovava o gate. Agora reprova:
+o item não está na `v1-baseline` (é novo), então `evals/run_gate.py` já o trata como
+precisa — tem que passar na execução atual, sem comparação histórica —, e qualquer falha
+futura entra em "itens novos falhando", que o gate conta como falha (ver
+`evals/run_gate.py::compare` e a seção "Gate e CI" do README). A verificação completa, nos
+dois ambientes (item 2, que exige subir a pilha duas vezes com `APP_ENV` diferente),
+continua só em `evals/check_traces.py` — ela não cabe num item que passa numa única
+execução da suíte.
+
 `check_traces.py` falha se achar CPF ou salário em qualquer atributo de qualquer span, nos dois modos — essa parte nunca pode falhar; a parte de `--expect-capture`/`--expect-no-capture` confirma que a política por ambiente está realmente ligada ao `APP_ENV` com que a pilha subiu.

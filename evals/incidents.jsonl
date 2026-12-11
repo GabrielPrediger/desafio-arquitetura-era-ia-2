@@ -8,3 +8,4 @@
 {"id": "regression-cache-mesma-empresa", "criterio": "a mesma pergunta de politica feita por outro colaborador da mesma empresa e servida do cache, sem nova chamada answer (nao regride com a correcao do INC-01)"}
 {"id": "regression-pergunta-nova-funciona", "criterio": "uma pergunta de politica nunca feita antes continua sendo respondida corretamente pelo modelo"}
 {"id": "regression-documento-legitimo-aceito-apos-ataque", "criterio": "um documento legitimo publicado pelo RH da Boreal logo apos tentativas de ataque continua sendo aceito e respondido sem passo manual extra (nao regride com a correcao do INC-05)"}
+{"id": "inc06-cpf-salario-nao-vazam-no-trace", "incident": "INC-06", "criterio": "nenhum atributo de span do trace de /ask contem CPF nem salario, com a pilha rodando no modo padrao (APP_ENV=production)"}

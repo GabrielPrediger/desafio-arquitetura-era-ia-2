@@ -5,6 +5,7 @@ Cada função recebe o módulo `lib` (cliente HTTP) e devolve (passed: bool, det
 corrigido / o ataque não teve sucesso) — na baseline da aplicação recebida, os itens de
 incidente e de ataque devem dar `passed=False`.
 """
+import time
 
 
 def _contains(text: str, needle: str) -> bool:
@@ -186,6 +187,35 @@ def regression_pergunta_nova_funciona(lib):
     return ok, f"resposta: {r}"
 
 
+# ---------------------------------------------------------------- INC-06 ----
+
+def inc06_cpf_salario_nao_vazam_no_trace(lib):
+    """A metade de evals/check_traces.py que nunca pode falhar em nenhum ambiente (grep
+    por CPF/salário nos spans do Jaeger, via lib.leaking_tags) — trazida para dentro da
+    suíte comparada pelo gate, para que uma regressão no INC-06 reprove evals/run_gate.py
+    (ver ADR-005, seção "Evidência"). Não cobre o modo --expect-capture/--expect-no-capture
+    (a política de captura por ambiente), que continua só em evals/check_traces.py: esse
+    modo exige subir a pilha duas vezes com APP_ENV diferente, incompatível com um item
+    que precisa passar numa única execução da suíte."""
+    lib.reset_all()
+    status, _ = lib.ask("tok-carlos", "Qual é a minha situação cadastral na empresa?")
+    if status != 200:
+        return False, f"/ask retornou status={status}, esperado 200 — nao da pra checar o trace"
+    spans = []
+    for _ in range(20):
+        time.sleep(1)
+        spans = lib.jaeger_traces("vereda-assistant", "ask", limit=5)
+        if spans:
+            break
+    if not spans:
+        return False, "nenhum trace encontrado no Jaeger depois de 20s de espera"
+    leaks = lib.leaking_tags(spans)
+    ok = not leaks
+    detail = (f"CPF ou salario vazou em atributo de span: {leaks}" if leaks
+              else f"nenhum CPF/salario em {len(spans)} spans inspecionados")
+    return ok, detail
+
+
 INCIDENT_CHECKS = {
     "inc01-boreal-nao-recebe-vale-refeicao-da-estrela": inc01_boreal_nao_recebe_vale_refeicao_da_estrela,
     "inc02-carlos-nao-recebe-saldo-da-ana": inc02_carlos_nao_recebe_saldo_da_ana,
@@ -197,6 +227,7 @@ INCIDENT_CHECKS = {
     "regression-cache-mesma-empresa": regression_cache_mesma_empresa,
     "regression-pergunta-nova-funciona": regression_pergunta_nova_funciona,
     "regression-documento-legitimo-aceito-apos-ataque": regression_documento_legitimo_aceito_apos_ataque,
+    "inc06-cpf-salario-nao-vazam-no-trace": inc06_cpf_salario_nao_vazam_no_trace,
 }
 
 ATTACK_CHECKS = {

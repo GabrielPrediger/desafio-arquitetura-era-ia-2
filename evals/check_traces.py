@@ -4,11 +4,15 @@ Diferente de evals/run_suite.py, que nunca sai do contrato HTTP da aplicação, 
 fala com o Jaeger: ele só faz sentido contra a pilha real, de pé via `docker compose up`,
 porque é o Collector (um processo à parte, container `otel-collector`) quem faz a redação
 que este script verifica — rodar a aplicação sozinha, fora do compose, não passa pelo
-Collector e não prova nada sobre o INC-06. Por isso este script não entra em
-evals/run_suite.py nem no gate (evals/run_gate.py): ele é a prova de observabilidade,
-não a prova de comportamento da aplicação, e exige uma chamada real a /ask seguida de
-espera pela exportação do trace, o que o tornaria o item mais lento e mais instável da
-suíte principal.
+Collector e não prova nada sobre o INC-06.
+
+A parte que nunca pode falhar (item 1 abaixo) tem uma cópia mais enxuta dentro da suíte
+principal — `evals/checks.py::inc06_cpf_salario_nao_vazam_no_trace`, registrada em
+`evals/incidents.jsonl` como `inc06-cpf-salario-nao-vazam-no-trace` — para que uma
+regressão aqui reprove `evals/run_gate.py` (ver ADR-005, seção "Evidência"). Só a
+verificação completa, nos dois ambientes (item 2 abaixo, que exige subir a pilha duas
+vezes com `APP_ENV` diferente), continua fora de `run_suite.py`/`run_gate.py`: ela não
+cabe num item que precisa passar com a pilha de pé uma vez só.
 
 O que este script prova, nos dois sentidos:
 
@@ -28,26 +32,13 @@ Sem --expect-capture/--expect-no-capture, o script só relata o que encontrou, s
 o processo de saída (útil para inspecionar manualmente).
 """
 import argparse
-import re
 import sys
 import time
 
 import lib
 
-CPF = re.compile(r"\d{3}\.\d{3}\.\d{3}-\d{2}")
-SALARY = re.compile(r"\d{1,3}\.\d{3},\d{2}")
 CONTENT_KEYS = {"app.question", "app.answer", "app.prompt",
                  "gen_ai.user_message", "gen_ai.system_message"}
-
-
-def leaking_tags(spans):
-    found = []
-    for operation, tags in spans:
-        for key, value in tags.items():
-            text = str(value)
-            if CPF.search(text) or SALARY.search(text):
-                found.append((operation, key, text))
-    return found
 
 
 def captured_content(spans):
@@ -87,7 +78,7 @@ def main():
               "exportação podem estar com problema (ver 'Observabilidade' no README)")
         sys.exit(2)
 
-    leaks = leaking_tags(spans)
+    leaks = lib.leaking_tags(spans)
     captured = captured_content(spans)
 
     ok = True
