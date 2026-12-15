@@ -90,6 +90,14 @@ def main():
                         help="não roda evals/run_suite.py; usa --current como já está")
     args = parser.parse_args()
 
+    # evals/run_suite.py roda com cwd=HERE (ver subprocess.run abaixo), então um
+    # --current relativo (como o CI passa: "evals/baselines/latest.json", relativo à raiz
+    # do repo) seria escrito pelo subprocesso num caminho aninhado errado
+    # (evals/evals/baselines/latest.json) e depois não encontrado aqui, pelo processo pai,
+    # que continua com o cwd original. Resolver para absoluto uma vez, aqui, elimina a
+    # ambiguidade nos dois lados.
+    args.current = os.path.abspath(args.current)
+
     if not os.path.exists(BASELINE_PATH):
         print(f"FALHA: {BASELINE_PATH} não encontrado — a v1-baseline é versionada no "
               f"git, confira se o checkout está completo.")
