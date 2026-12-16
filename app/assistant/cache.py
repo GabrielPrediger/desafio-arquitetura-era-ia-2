@@ -1,10 +1,12 @@
 """Cache de respostas: exato (chave pela pergunta) e semântico (pgvector).
 
-Escopados por tenant_id (ver ADR-001): uma resposta cacheada para uma empresa nunca é
-lida nem servida para outra. Perguntas pessoais (saldo de férias, benefícios do próprio
-colaborador) nunca passam por aqui — quem decide isso é `main.py::ask`, que nem chama
-`get_*`/`put_*` quando a pergunta é pessoal, porque esses dados vêm do `hr-fake` e podem
-mudar a qualquer momento (ver ADR-001).
+PR DE DEMONSTRAÇÃO — NÃO MERGEAR: desfaz deliberadamente o escopo por tenant_id do
+ADR-001 (INC-01) em get_exact/get_semantic, para gerar uma execução reprovada do gate
+como evidência de que ele pega essa regressão de verdade. put_exact/put_semantic e
+invalidate_tenant continuam gravando/limpando por tenant_id normalmente (ADR-002,
+INC-03 não é afetado); só a leitura volta a ignorar de quem é a pergunta, que é
+exatamente a causa original do INC-01. Perguntas pessoais continuam sem passar por
+aqui (decidido em `main.py::ask`, não mexido nesta PR).
 """
 
 import hashlib
@@ -20,10 +22,16 @@ def normalize(question: str) -> str:
 
 
 def exact_key(tenant_id: str, question: str) -> str:
-    return hashlib.sha256(f"{tenant_id}:{normalize(question)}".encode()).hexdigest()
+    # Revertido para a v1-baseline: a chave não leva mais o tenant_id em conta (INC-01).
+    # tenant_id fica sem uso aqui de propósito, só para não mudar a assinatura chamada
+    # por main.py.
+    del tenant_id
+    return hashlib.sha256(normalize(question).encode()).hexdigest()
 
 
 def get_exact(tenant_id: str, question: str) -> dict | None:
+    # Revertido: a chave (exact_key) já ignora tenant_id, então a leitura volta a
+    # enxergar o cache de qualquer empresa para a mesma pergunta (INC-01).
     with db.connect() as conn:
         row = conn.execute("SELECT response FROM answer_cache WHERE cache_key = %s",
                            (exact_key(tenant_id, question),)).fetchone()
@@ -40,11 +48,14 @@ def put_exact(tenant_id: str, question: str, response: dict) -> None:
 
 
 def get_semantic(tenant_id: str, embedding: list[float]) -> tuple[dict, float] | None:
+    # Revertido: sem WHERE tenant_id na busca por similaridade (INC-01) — qualquer
+    # resposta semanticamente parecida de qualquer empresa pode voltar aqui.
+    del tenant_id
     with db.connect() as conn:
         row = conn.execute(
             "SELECT response, 1 - (embedding <=> %s::vector) AS similarity FROM semantic_cache "
-            "WHERE tenant_id = %s ORDER BY embedding <=> %s::vector LIMIT 1",
-            (db.vector_literal(embedding), tenant_id, db.vector_literal(embedding)),
+            "ORDER BY embedding <=> %s::vector LIMIT 1",
+            (db.vector_literal(embedding), db.vector_literal(embedding)),
         ).fetchone()
     if row and row[1] >= config.SEMANTIC_CACHE_THRESHOLD:
         return row[0], float(row[1])
